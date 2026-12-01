@@ -3,4 +3,11 @@
 <meta name="apple-mobile-web-app-title" content="Auralis">
 <meta name="theme-color" content="#0b0d12">
 <link rel="manifest" href="./manifest.json">
-<link rel="apple-touch-icon" href="./icon.png">
+<link rel="apple-touch-icon" href="./icon.png"><script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    });
+  }
+</script>
+
