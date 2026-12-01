@@ -1,13 +1,964 @@
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Auralis">
-<meta name="theme-color" content="#0b0d12">
-<link rel="manifest" href="./manifest.json">
-<link rel="apple-touch-icon" href="./icon.png"><script>
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Auralis — Pitch &amp; Ear Trainer</title>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Auralis">
+  <meta name="theme-color" content="#0b0d12">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="apple-touch-icon" href="./icon.png">
+  <style>
+    :root {
+      --bg: #0b0d12;
+      --surface: #141821;
+      --surface2: #1c2230;
+      --border: #262e40;
+      --text: #f3f5f9;
+      --muted: #94a0b8;
+      --accent: #6366f1;
+      --accent-glow: rgba(99, 102, 241, 0.25);
+      --amber: #f59e0b;
+      --green: #10b981;
+      --red: #ef4444;
+      --radius: 16px;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    html, body {
+      margin: 0; padding: 0; background: var(--bg); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      height: 100%; overflow: hidden;
+    }
+    #app {
+      display: flex; flex-direction: column; height: 100dvh; max-width: 540px; margin: 0 auto;
+      padding-top: var(--safe-top);
+    }
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 16px; border-bottom: 1px solid var(--border); background: rgba(11,13,18,0.92);
+      backdrop-filter: blur(10px); z-index: 10;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; letter-spacing: -0.3px; }
+    .brand-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px var(--accent); }
+    .audio-btn {
+      display: flex; align-items: center; gap: 7px; background: var(--surface2); border: 1px solid var(--border);
+      color: var(--text); padding: 7px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .audio-led { width: 8px; height: 8px; border-radius: 50%; background: var(--amber); transition: background 0.2s; }
+    .audio-led.on { background: var(--green); box-shadow: 0 0 8px var(--green); }
+    main { flex: 1; overflow-y: auto; padding: 16px; padding-bottom: 24px; -webkit-overflow-scrolling: touch; }
+    nav {
+      display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--border);
+      background: rgba(14,17,24,0.96); padding-bottom: var(--safe-bottom);
+    }
+    .nav-btn {
+      background: none; border: none; color: var(--muted); padding: 10px 4px; font-size: 11px; font-weight: 600;
+      display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer;
+    }
+    .nav-btn.active { color: var(--accent); }
+    .nav-icon { font-size: 18px; line-height: 1; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 16px; margin-bottom: 14px;
+    }
+    .card-title { font-size: 16px; font-weight: 700; margin: 0 0 6px; }
+    .muted { color: var(--muted); font-size: 13px; line-height: 1.45; }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .stats-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+    .stat-box {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 12px; text-align: center;
+    }
+    .stat-val { font-size: 20px; font-weight: 800; color: var(--text); }
+    .stat-lbl { font-size: 11px; color: var(--muted); margin-top: 2px; text-transform: uppercase; letter-spacing: 0.4px; }
+    .btn {
+      width: 100%; padding: 14px 16px; border-radius: 14px; border: none; font-size: 15px; font-weight: 700;
+      cursor: pointer; transition: transform 0.08s, opacity 0.15s;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary { background: var(--accent); color: #fff; box-shadow: 0 6px 20px var(--accent-glow); }
+    .btn-secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+    .btn-amber { background: var(--amber); color: #111; }
+    .pill-group { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
+    .pill {
+      padding: 8px 13px; border-radius: 999px; background: var(--surface2); border: 1px solid var(--border);
+      color: var(--muted); font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .pill.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .level-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 14px 16px; margin-bottom: 10px; cursor: pointer;
+    }
+    .level-card.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+    .badge {
+      display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 700;
+      background: var(--surface2); color: var(--amber);
+    }
+    .session-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; font-size: 13px; color: var(--muted); }
+    .progress-bar { width: 100%; height: 6px; background: var(--surface2); border-radius: 999px; overflow: hidden; margin-bottom: 14px; }
+    .progress-fill { height: 100%; background: var(--accent); transition: width 0.25s ease; }
+    .prompt-box {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 18px 16px; text-align: center; margin-bottom: 14px;
+    }
+    .prompt-title { font-size: 18px; font-weight: 700; margin: 0 0 6px; }
+    .play-row { display: flex; justify-content: center; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+    .play-btn {
+      padding: 10px 16px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface2);
+      color: var(--text); font-size: 14px; font-weight: 700; cursor: pointer;
+    }
+    .play-btn.main-play { background: var(--accent); border-color: var(--accent); }
+    .options-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 12px; }
+    .opt-btn {
+      padding: 14px 10px; border-radius: 14px; border: 1px solid var(--border); background: var(--surface);
+      color: var(--text); font-size: 14px; font-weight: 700; cursor: pointer; text-align: center;
+    }
+    .opt-btn.correct { background: rgba(16,185,129,0.2); border-color: var(--green); color: #a7f3d0; }
+    .opt-btn.wrong { background: rgba(239,68,68,0.2); border-color: var(--red); color: #fecaca; }
+    .feedback-box {
+      padding: 12px 14px; border-radius: 12px; font-size: 13px; line-height: 1.45; margin-bottom: 12px;
+      background: var(--surface2); border: 1px solid var(--border);
+    }
+    .feedback-box.ok { border-color: var(--green); }
+    .feedback-box.err { border-color: var(--red); }
+    .staff-wrap { background: #fff; border-radius: 12px; padding: 8px; margin: 10px auto; max-width: 340px; }
+    .piano-wrap {
+      overflow-x: auto; padding: 8px 0 4px; margin-bottom: 12px; -webkit-overflow-scrolling: touch;
+    }
+    .piano {
+      position: relative; display: flex; height: 136px; width: 490px; margin: 0 auto;
+      background: #0a0c10; border-radius: 10px; padding: 4px;
+    }
+    .key-white {
+      flex: 1; background: linear-gradient(180deg, #f8fafc 0%, #e2e8f0 100%);
+      border: 1px solid #94a3b8; border-radius: 0 0 8px 8px; margin: 0 1px;
+      display: flex; align-items: flex-end; justify-content: center; padding-bottom: 8px;
+      color: #334155; font-size: 11px; font-weight: 700; cursor: pointer; position: relative; z-index: 1;
+    }
+    .key-white.selected { background: #a5b4fc; color: #1e1b4b; }
+    .key-white.correct { background: #6ee7b7; color: #064e3b; }
+    .key-white.wrong { background: #fca5a5; color: #7f1d1d; }
+    .key-black {
+      position: absolute; top: 4px; width: 24px; height: 82px;
+      background: linear-gradient(180deg, #1e293b 0%, #020617 100%);
+      border: 1px solid #000; border-radius: 0 0 6px 6px; z-index: 2; cursor: pointer;
+    }
+    .key-black.selected { background: var(--accent); }
+    .key-black.correct { background: var(--green); }
+    .key-black.wrong { background: var(--red); }
+    select, input[type="checkbox"] { accent-color: var(--accent); }
+    select {
+      width: 100%; padding: 11px 12px; border-radius: 12px; background: var(--surface2);
+      border: 1px solid var(--border); color: var(--text); font-size: 14px; margin-top: 6px;
+    }
+    .learn-row {
+      display: flex; align-items: center; justify-content: space-between; padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .learn-row:last-child { border-bottom: none; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="brand"><span class="brand-dot"></span>Auralis</div>
+    <button class="audio-btn" id="testAudioBtn" onclick="testPiano()">
+      <span class="audio-led" id="audioLed"></span>
+      <span>Test Piano</span>
+    </button>
+  </header>
+
+  <main id="mainView"></main>
+
+  <nav>
+    <button class="nav-btn active" data-tab="today" onclick="switchTab('today')">
+      <span class="nav-icon">🎯</span><span>Oggi</span>
+    </button>
+    <button class="nav-btn" data-tab="path" onclick="switchTab('path')">
+      <span class="nav-icon">🎹</span><span>Percorso</span>
+    </button>
+    <button class="nav-btn" data-tab="gym" onclick="switchTab('gym')">
+      <span class="nav-icon">⚡</span><span>Palestra</span>
+    </button>
+    <button class="nav-btn" data-tab="stats" onclick="switchTab('stats')">
+      <span class="nav-icon">📊</span><span>Stats</span>
+    </button>
+  </nav>
+</div>
+
+<script>
+// ===== SAFE STORAGE =====
+const STORE_KEY = 'auralis_state_v2';
+const defaultState = {
+  level: 3,
+  notation: 'it', // 'it' or 'en'
+  sessionMins: 20,
+  resetEar: true,
+  streak: 0,
+  lastDay: '',
+  xp: 0,
+  totalAnswered: 0,
+  totalCorrect: 0,
+  weakMap: {}
+};
+let state = Object.assign({}, defaultState);
+try {
+  const saved = localStorage.getItem(STORE_KEY);
+  if (saved) state = Object.assign({}, defaultState, JSON.parse(saved));
+} catch (e) {}
+function saveState() {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {}
+}
+
+// ===== GRAND PIANO ENGINE (WEB AUDIO API) =====
+let audioCtx = null;
+let masterGain = null;
+let reverbNode = null;
+let audioUnlocked = false;
+
+function initAudio() {
+  try {
+    if (navigator.audioSession && navigator.audioSession.type !== 'playback') {
+      navigator.audioSession.type = 'playback';
+    }
+  } catch (e) {}
+  if (!audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    audioCtx = new AC();
+    const comp = audioCtx.createDynamicsCompressor();
+    comp.threshold.value = -14;
+    comp.knee.value = 18;
+    comp.ratio.value = 4;
+    comp.attack.value = 0.004;
+    comp.release.value = 0.18;
+
+    masterGain = audioCtx.createGain();
+    masterGain.gain.value = 0.78;
+    masterGain.connect(comp);
+    comp.connect(audioCtx.destination);
+
+    // Subtle hall impulse response
+    reverbNode = audioCtx.createConvolver();
+    const sr = audioCtx.sampleRate;
+    const len = Math.floor(sr * 1.3);
+    const buf = audioCtx.createBuffer(2, len, sr);
+    for (let ch = 0; ch < 2; ch++) {
+      const data = buf.getChannelData(ch);
+      for (let i = 0; i < len; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.8) * 0.22;
+      }
+    }
+    reverbNode.buffer = buf;
+    const revGain = audioCtx.createGain();
+    revGain.gain.value = 0.22;
+    reverbNode.connect(revGain);
+    revGain.connect(masterGain);
+  }
+  if (audioCtx.state === 'suspended') {
+    audioCtx.resume().catch(() => {});
+  }
+  if (!audioUnlocked) {
+    audioUnlocked = true;
+    const led = document.getElementById('audioLed');
+    if (led) led.classList.add('on');
+  }
+  return audioCtx;
+}
+
+function midiToFreq(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+
+function playPianoNote(midi, startOffset = 0, duration = 1.6, velocity = 0.8) {
+  const ctx = initAudio();
+  if (!ctx) return;
+  const now = ctx.currentTime + startOffset;
+  const f0 = midiToFreq(midi);
+  const decayScale = Math.max(0.55, Math.min(1.6, 60 / Math.max(28, midi)));
+  const totalDur = duration * decayScale;
+
+  const voiceGain = ctx.createGain();
+  voiceGain.gain.setValueAtTime(0.0001, now);
+  voiceGain.gain.linearRampToValueAtTime(velocity * 0.42, now + 0.007);
+  voiceGain.gain.exponentialRampToValueAtTime(velocity * 0.22, now + 0.18);
+  voiceGain.gain.exponentialRampToValueAtTime(0.0001, now + totalDur);
+
+  const lpf = ctx.createBiquadFilter();
+  lpf.type = 'lowpass';
+  lpf.frequency.setValueAtTime(Math.min(7500, f0 * 9.5), now);
+  lpf.frequency.exponentialRampToValueAtTime(Math.max(500, f0 * 2.2), now + totalDur * 0.75);
+
+  let outNode = lpf;
+  if (ctx.createStereoPanner) {
+    const pan = ctx.createStereoPanner();
+    pan.pan.value = Math.max(-0.55, Math.min(0.55, (midi - 60) / 36));
+    lpf.connect(pan);
+    outNode = pan;
+  }
+  voiceGain.connect(lpf);
+  outNode.connect(masterGain);
+  if (reverbNode) outNode.connect(reverbNode);
+
+  // 6 partials with piano inharmonicity
+  const partials = [
+    { n: 1, g: 1.0, det: 0 },
+    { n: 2, g: 0.46, det: 0.4 },
+    { n: 3, g: 0.24, det: 1.1 },
+    { n: 4, g: 0.13, det: 2.0 },
+    { n: 5, g: 0.07, det: 3.1 },
+    { n: 6, g: 0.035, det: 4.4 }
+  ];
+  partials.forEach(p => {
+    const freq = f0 * p.n * (1 + 0.00012 * p.n * p.n);
+    if (freq > ctx.sampleRate * 0.45) return;
+    const osc = ctx.createOscillator();
+    osc.type = p.n === 1 ? 'triangle' : 'sine';
+    osc.frequency.setValueAtTime(freq, now);
+    osc.detune.setValueAtTime(p.det, now);
+    const pg = ctx.createGain();
+    pg.gain.setValueAtTime(p.g, now);
+    pg.gain.exponentialRampToValueAtTime(0.001, now + totalDur / Math.sqrt(p.n));
+    osc.connect(pg);
+    pg.connect(voiceGain);
+    osc.start(now);
+    osc.stop(now + totalDur + 0.05);
+  });
+
+  // Felt hammer transient
+  const nLen = Math.floor(ctx.sampleRate * 0.025);
+  const nBuf = ctx.createBuffer(1, nLen, ctx.sampleRate);
+  const nd = nBuf.getChannelData(0);
+  for (let i = 0; i < nLen; i++) nd[i] = (Math.random() * 2 - 1) * (1 - i / nLen);
+  const noise = ctx.createBufferSource();
+  noise.buffer = nBuf;
+  const nf = ctx.createBiquadFilter();
+  nf.type = 'bandpass';
+  nf.frequency.value = Math.min(3200, f0 * 4);
+  const ng = ctx.createGain();
+  ng.gain.setValueAtTime(velocity * 0.12, now);
+  ng.gain.exponentialRampToValueAtTime(0.0001, now + 0.024);
+  noise.connect(nf); nf.connect(ng); ng.connect(masterGain);
+  noise.start(now);
+}
+
+function playChord(midis, startOffset = 0, duration = 2.0, strum = 0.022) {
+  midis.forEach((m, i) => playPianoNote(m, startOffset + i * strum, duration, 0.72));
+}
+
+function playSequence(midis, step = 0.42, duration = 1.2) {
+  midis.forEach((m, i) => playPianoNote(m, i * step, duration, 0.78));
+}
+
+function testPiano() {
+  initAudio();
+  playSequence([60, 64, 67, 72], 0.16, 1.5);
+}
+
+// ===== MUSIC THEORY DATA =====
+const NOTES_IT = ['Do','Do#','Re','Mib','Mi','Fa','Fa#','Sol','Lab','La','Sib','Si'];
+const NOTES_EN = ['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B'];
+function noteName(midi, withOct = false) {
+  const arr = state.notation === 'it' ? NOTES_IT : NOTES_EN;
+  const n = arr[((midi % 12) + 12) % 12];
+  return withOct ? n + (Math.floor(midi / 12) - 1) : n;
+}
+
+const INTERVALS = [
+  { id: 'm2', st: 1, name: '2a minore', hint: 'Lo Squalo (Jaws)' },
+  { id: 'M2', st: 2, name: '2a maggiore', hint: 'Fra Martino' },
+  { id: 'm3', st: 3, name: '3a minore', hint: 'Ninna nanna / Smoke on the Water' },
+  { id: 'M3', st: 4, name: '3a maggiore', hint: 'Oh When the Saints' },
+  { id: 'P4', st: 5, name: '4a giusta', hint: 'Marcia Nuziale' },
+  { id: 'TT', st: 6, name: 'Tritono (4a+/5a-)', hint: 'The Simpsons' },
+  { id: 'P5', st: 7, name: '5a giusta', hint: 'Star Wars' },
+  { id: 'm6', st: 8, name: '6a minore', hint: 'The Entertainer / Love Story' },
+  { id: 'M6', st: 9, name: '6a maggiore', hint: 'My Bonnie' },
+  { id: 'm7', st: 10, name: '7a minore', hint: 'Somewhere (West Side Story)' },
+  { id: 'M7', st: 11, name: '7a maggiore', hint: 'Take On Me' },
+  { id: 'P8', st: 12, name: 'Ottava giusta', hint: 'Over the Rainbow' }
+];
+
+const CHORDS = [
+  { id: 'maj', name: 'Maggiore', iv: [0,4,7], lvl: 1, hint: 'Stabile e luminoso (1-3-5)' },
+  { id: 'min', name: 'Minore', iv: [0,3,7], lvl: 1, hint: 'Malinconico (1-b3-5)' },
+  { id: 'dim', name: 'Diminuito', iv: [0,3,6], lvl: 2, hint: 'Teso, due terze minori (1-b3-b5)' },
+  { id: 'aug', name: 'Aumentato', iv: [0,4,8], lvl: 2, hint: 'Sospeso, due terze maggiori (1-3-#5)' },
+  { id: 'sus2', name: 'Sus2', iv: [0,2,7], lvl: 2, hint: 'Aperto senza terza (1-2-5)' },
+  { id: 'sus4', name: 'Sus4', iv: [0,5,7], lvl: 2, hint: 'Tende a risolvere sulla terza (1-4-5)' },
+  { id: 'maj7', name: 'Maj7', iv: [0,4,7,11], lvl: 3, hint: 'Sognante, jazz morbido (1-3-5-7)' },
+  { id: 'm7', name: 'Min7', iv: [0,3,7,10], lvl: 3, hint: 'Caldo, soul/funk (1-b3-5-b7)' },
+  { id: 'dom7', name: 'Dominante 7', iv: [0,4,7,10], lvl: 3, hint: 'Bluesy, chiede risoluzione (1-3-5-b7)' },
+  { id: 'm7b5', name: 'Semidiminuito (m7b5)', iv: [0,3,6,10], lvl: 4, hint: 'II grado in minore (1-b3-b5-b7)' },
+  { id: 'dim7', name: 'Diminuito 7', iv: [0,3,6,9], lvl: 4, hint: 'Simmetrico drammatico (1-b3-b5-bb7)' },
+  { id: 'add9', name: 'Add9', iv: [0,4,7,14], lvl: 5, hint: 'Pop aperto con 9a (1-3-5-9)' },
+  { id: 'maj9', name: 'Maj9', iv: [0,4,7,11,14], lvl: 5, hint: 'Estensione jazz ricca' },
+  { id: 'dom7b9', name: '7b9', iv: [0,4,7,10,13], lvl: 6, hint: 'Dominante alterata di forte tensione' }
+];
+
+const SCALES = [
+  { id: 'ion', name: 'Maggiore (Ionica)', iv: [0,2,4,5,7,9,11,12], lvl: 1, hint: 'Scala maggiore standard' },
+  { id: 'aeo', name: 'Minore Naturale (Eolia)', iv: [0,2,3,5,7,8,10,12], lvl: 1, hint: 'Minore naturale (b3, b6, b7)' },
+  { id: 'harm', name: 'Minore Armonica', iv: [0,2,3,5,7,8,11,12], lvl: 2, hint: 'Salto di 2a eccedente tra b6 e 7' },
+  { id: 'dor', name: 'Dorica', iv: [0,2,3,5,7,9,10,12], lvl: 3, hint: 'Minore con 6a maggiore' },
+  { id: 'mix', name: 'Misolidia', iv: [0,2,4,5,7,9,10,12], lvl: 3, hint: 'Maggiore con 7a minore' },
+  { id: 'lyd', name: 'Lidia', iv: [0,2,4,6,7,9,11,12], lvl: 4, hint: 'Maggiore con 4a aumentata (#4)' },
+  { id: 'phr', name: 'Frigia', iv: [0,1,3,5,7,8,10,12], lvl: 4, hint: 'Minore con 2a minore (b2)' },
+  { id: 'mel', name: 'Minore Melodica', iv: [0,2,3,5,7,9,11,12], lvl: 5, hint: 'Minore con 6a e 7a maggiori' },
+  { id: 'alt', name: 'Alterata (Superlocria)', iv: [0,1,3,4,6,8,10,12], lvl: 6, hint: 'Tutte le tensioni alterate su V7' }
+];
+
+const PROGRESSIONS = [
+  { id: 'I-IV-V-I', name: 'I – IV – V – I', ch: [[0,4,7],[5,9,12],[7,11,14],[0,4,7]], lvl: 1, hint: 'Cadenza classica completa' },
+  { id: 'I-V-vi-IV', name: 'I – V – vi – IV', ch: [[0,4,7],[7,11,14],[9,12,16],[5,9,12]], lvl: 2, hint: 'Giro pop classico' },
+  { id: 'ii-V-I', name: 'ii7 – V7 – Imaj7', ch: [[2,5,9,12],[7,11,14,17],[0,4,7,11]], lvl: 3, hint: 'Cadenza jazz fondamentale' },
+  { id: 'I-vi-ii-V', name: 'I – vi – ii – V', ch: [[0,4,7],[9,12,16],[2,5,9],[7,11,14]], lvl: 3, hint: 'Turnaround standard' },
+  { id: 'i-bVI-bVII-i', name: 'i – bVI – bVII – i', ch: [[0,3,7],[8,12,15],[10,14,17],[0,3,7]], lvl: 4, hint: 'Progressione minore epica/rock' },
+  { id: 'ii0-V7b9-i', name: 'iiø7 – V7b9 – im7', ch: [[2,5,8,12],[7,11,14,17,20],[0,3,7,10]], lvl: 5, hint: 'ii-V-i minore jazz' }
+];
+
+const LEVELS = [
+  { id: 1, name: 'Livello 1 — Fondamenta', desc: 'Intervalli base (3a, 5a, 8a), triadi Mag/Min, scale Mag/Min, lettura base.' },
+  { id: 2, name: 'Livello 2 — Triadi & Modi Base', desc: 'Tutti gli intervalli diatonici, Dim/Aug/Sus, Minore Armonica, chiave di basso.' },
+  { id: 3, name: 'Livello 3 — Settime & Funzioni', desc: 'Tutti i 12 intervalli, quadriadi (Maj7, m7, 7), Dorica/Misolidia, ii–V–I.' },
+  { id: 4, name: 'Livello 4 — Armonia Intermedia', desc: 'Intervalli armonici, m7b5/dim7, Lidia/Frigia, doppio pentagramma.' },
+  { id: 5, name: 'Livello 5 — Estensioni & Voicing', desc: 'Add9/Maj9, Minore Melodica, ii-V-i minore, lettura con alterazioni.' },
+  { id: 6, name: 'Livello 6 — Esperto / Conservatorio', desc: 'Dominanti alterate (7b9), scala Alterata, intervalli composti, lettura avanzata.' }
+];
+
+// ===== SVG STAFF RENDERER =====
+function renderStaffSVG(midis, clef = 'treble') {
+  const w = 320, h = clef === 'grand' ? 170 : 105;
+  const diatonicSteps = [0,0,1,1,2,3,3,4,4,5,5,6];
+  const isSharp = [0,1,0,1,0,0,1,0,1,0,1,0];
+
+  function midiToDia(m) {
+    const oct = Math.floor(m / 12) - 1;
+    return oct * 7 + diatonicSteps[m % 12];
+  }
+
+  let svg = `<svg viewBox="0 0 ${w} ${h}" width="100%" height="${h}" xmlns="http://www.w3.org/2000/svg">`;
+  const drawLines = (topY) => {
+    for (let i = 0; i < 5; i++) {
+      const y = topY + i * 10;
+      svg += `<line x1="16" y1="${y}" x2="${w - 16}" y2="${y}" stroke="#1e293b" stroke-width="1.2"/>`;
+    }
+  };
+
+  if (clef === 'grand') {
+    drawLines(22);
+    drawLines(102);
+    svg += `<line x1="16" y1="22" x2="16" y2="142" stroke="#1e293b" stroke-width="2"/>`;
+    svg += `<text x="22" y="55" font-size="38" fill="#0f172a">𝄞</text>`;
+    svg += `<text x="24" y="133" font-size="30" fill="#0f172a">𝄢</text>`;
+  } else if (clef === 'bass') {
+    drawLines(30);
+    svg += `<text x="24" y="61" font-size="32" fill="#0f172a">𝄢</text>`;
+  } else {
+    drawLines(30);
+    svg += `<text x="22" y="63" font-size="40" fill="#0f172a">𝄞</text>`;
+  }
+
+  const list = Array.isArray(midis) ? midis : [midis];
+  list.forEach((m, idx) => {
+    const dia = midiToDia(m);
+    let useBass = clef === 'bass' || (clef === 'grand' && m < 60);
+    let baseY, refDia;
+    if (clef === 'grand') {
+      baseY = useBass ? 142 : 62;
+      refDia = useBass ? midiToDia(43) : midiToDia(64); // G2 or E4
+    } else if (clef === 'bass') {
+      baseY = 70; refDia = midiToDia(43); // G2 bottom line
+    } else {
+      baseY = 70; refDia = midiToDia(64); // E4 bottom line
+    }
+    const y = baseY - (dia - refDia) * 5;
+    const x = 140 + (list.length > 1 ? (idx - (list.length - 1) / 2) * 28 : 0);
+
+    // Ledger lines
+    const topLine = baseY - 40;
+    for (let ly = baseY + 10; ly <= y + 1; ly += 10) {
+      svg += `<line x1="${x - 11}" y1="${ly}" x2="${x + 11}" y2="${ly}" stroke="#1e293b" stroke-width="1.2"/>`;
+    }
+    for (let ly = topLine - 10; ly >= y - 1; ly -= 10) {
+      svg += `<line x1="${x - 11}" y1="${ly}" x2="${x + 11}" y2="${ly}" stroke="#1e293b" stroke-width="1.2"/>`;
+    }
+    if (isSharp[m % 12]) {
+      svg += `<text x="${x - 18}" y="${y + 4}" font-size="14" font-weight="bold" fill="#0f172a">♯</text>`;
+    }
+    svg += `<ellipse cx="${x}" cy="${y}" rx="6.5" ry="4.8" transform="rotate(-18 ${x} ${y})" fill="#0f172a"/>`;
+  });
+
+  svg += `</svg>`;
+  return `<div class="staff-wrap">${svg}</div>`;
+}
+
+// ===== EXERCISE GENERATOR =====
+function randItem(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+function shuffle(arr) { return arr.slice().sort(() => Math.random() - 0.5); }
+
+function generateQuestion(type, level, clefPref = 'auto', inputPref = 'buttons') {
+  const root = 55 + Math.floor(Math.random() * 13); // G3..G4
+
+  if (type === 'pitch') {
+    const pool = level <= 2 ? [60,62,64,65,67,69,71,72] : [60,61,62,63,64,65,66,67,68,69,70,71];
+    const target = randItem(pool);
+    const opts = shuffle([target, ...shuffle(pool.filter(x => x !== target)).slice(0, 3)]);
+    return {
+      type: 'pitch', input: inputPref,
+      title: 'Riconosci la Nota (rispetto a Do4)',
+      answerId: String(target),
+      answerLabel: noteName(target, true),
+      hint: `Distanza da Do4: ${Math.abs(target - 60)} semitoni.`,
+      play: () => { playPianoNote(60, 0, 1.0, 0.7); playPianoNote(target, 0.75, 1.5, 0.85); },
+      playRef: () => playPianoNote(60, 0, 1.2, 0.75),
+      options: opts.map(m => ({
+        id: String(m), label: noteName(m, true),
+        preview: () => playPianoNote(m, 0, 1.3, 0.8)
+      }))
+    };
+  }
+
+  if (type === 'interval') {
+    const maxCount = level === 1 ? 5 : level === 2 ? 8 : 12;
+    const pool = level === 1 ? [INTERVALS[2], INTERVALS[3], INTERVALS[4], INTERVALS[6], INTERVALS[11]] : INTERVALS.slice(0, maxCount);
+    const target = randItem(pool);
+    const harmonic = level >= 4 && Math.random() > 0.45;
+    const opts = shuffle([target, ...shuffle(pool.filter(x => x.id !== target.id)).slice(0, 3)]);
+    return {
+      type: 'interval', input: 'buttons',
+      title: harmonic ? 'Intervallo Armonico' : 'Intervallo Melodico',
+      answerId: target.id, answerLabel: target.name,
+      hint: `${noteName(root, true)} → ${noteName(root + target.st, true)} • ${target.hint}`,
+      play: () => harmonic ? playChord([root, root + target.st], 0, 1.9, 0.01) : playSequence([root, root + target.st], 0.48, 1.4),
+      playRef: () => playPianoNote(root, 0, 1.2, 0.75),
+      options: opts.map(it => ({
+        id: it.id, label: it.name,
+        preview: () => harmonic ? playChord([root, root + it.st], 0, 1.5, 0.01) : playSequence([root, root + it.st], 0.4, 1.2)
+      }))
+    };
+  }
+
+  if (type === 'chord') {
+    const pool = CHORDS.filter(c => c.lvl <= level);
+    const target = randItem(pool);
+    const opts = shuffle([target, ...shuffle(pool.filter(x => x.id !== target.id)).slice(0, Math.min(3, pool.length - 1))]);
+    const midis = target.iv.map(v => root + v);
+    return {
+      type: 'chord', input: 'buttons',
+      title: 'Riconosci l’Accordo',
+      answerId: target.id, answerLabel: target.name,
+      hint: `Fondamentale ${noteName(root)} • ${target.hint}`,
+      play: () => playChord(midis, 0, 2.2, 0.025),
+      playRef: () => playSequence(midis, 0.22, 1.2),
+      options: opts.map(c => ({
+        id: c.id, label: c.name,
+        preview: () => playChord(c.iv.map(v => root + v), 0, 1.8, 0.022)
+      }))
+    };
+  }
+
+  if (type === 'scale') {
+    const useProg = Math.random() > 0.5;
+    if (useProg) {
+      const pool = PROGRESSIONS.filter(p => p.lvl <= level);
+      const target = randItem(pool);
+      const opts = shuffle([target, ...shuffle(pool.filter(x => x.id !== target.id)).slice(0, Math.min(3, pool.length - 1))]);
+      const playProg = (p) => p.ch.forEach((ch, idx) => playChord(ch.map(v => 48 + v), idx * 0.95, 1.1, 0.018));
+      return {
+        type: 'scale', input: 'buttons',
+        title: 'Riconosci la Progressione',
+        answerId: target.id, answerLabel: target.name,
+        hint: target.hint,
+        play: () => playProg(target),
+        playRef: () => playChord([48,52,55], 0, 1.2),
+        options: opts.map(p => ({ id: p.id, label: p.name, preview: () => playProg(p) }))
+      };
+    } else {
+      const pool = SCALES.filter(s => s.lvl <= level);
+      const target = randItem(pool);
+      const opts = shuffle([target, ...shuffle(pool.filter(x => x.id !== target.id)).slice(0, Math.min(3, pool.length - 1))]);
+      return {
+        type: 'scale', input: 'buttons',
+        title: 'Riconosci la Scala / Modo',
+        answerId: target.id, answerLabel: target.name,
+        hint: target.hint,
+        play: () => playSequence(target.iv.map(v => 60 + v), 0.25, 0.9),
+        playRef: () => playPianoNote(60, 0, 1.1),
+        options: opts.map(s => ({
+          id: s.id, label: s.name,
+          preview: () => playSequence(s.iv.map(v => 60 + v), 0.22, 0.8)
+        }))
+      };
+    }
+  }
+
+  // Sight reading
+  const clef = clefPref !== 'auto' ? clefPref : (level <= 1 ? 'treble' : level <= 3 ? (Math.random() > 0.45 ? 'treble' : 'bass') : 'grand');
+  const natTreble = [60,62,64,65,67,69,71,72,74,76,77,79];
+  const natBass = [43,45,47,48,50,52,53,55,57,59,60];
+  let pool = clef === 'bass' ? natBass : (clef === 'grand' ? [...natBass, ...natTreble] : natTreble);
+  if (level >= 5) pool = [...pool, 61, 66, 68, 70, 54, 58];
+  const target = randItem(pool);
+  const uniqueNames = [...new Set(pool.map(m => noteName(m)))];
+  const targetName = noteName(target);
+  const opts = shuffle([targetName, ...shuffle(uniqueNames.filter(n => n !== targetName)).slice(0, 3)]);
+  return {
+    type: 'reading', input: inputPref,
+    title: 'Leggi la Nota sul Pentagramma',
+    staffHtml: renderStaffSVG([target], clef),
+    answerId: targetName, answerLabel: targetName,
+    targetMidi: target,
+    hint: `Nota: ${noteName(target, true)} (${clef === 'bass' ? 'Chiave di Basso' : clef === 'grand' ? 'Doppio Pentagramma' : 'Chiave di Violino'})`,
+    play: () => playPianoNote(target, 0, 1.5, 0.8),
+    playRef: () => playPianoNote(60, 0, 1.1),
+    options: opts.map(n => ({ id: n, label: n, preview: () => playPianoNote(target, 0, 1.2) }))
+  };
+}
+
+// ===== SESSION ENGINE =====
+let currentTab = 'today';
+let session = null;
+let timerInterval = null;
+
+function startDailySession() {
+  initAudio();
+  const perBlock = state.sessionMins === 20 ? 8 : state.sessionMins === 10 ? 4 : 2;
+  const blocks = [
+    { name: 'Blocco 1 • Pitch & Note', type: 'pitch', input: 'piano' },
+    { name: 'Blocco 2 • Intervalli', type: 'interval', input: 'buttons' },
+    { name: 'Blocco 3 • Accordi & Voicing', type: 'chord', input: 'buttons' },
+    { name: 'Blocco 4 • Scale & Progressioni', type: 'scale', input: 'buttons' },
+    { name: 'Blocco 5 • Lettura Partitura', type: 'reading', input: 'buttons' }
+  ];
+  const queue = [];
+  blocks.forEach(b => {
+    for (let i = 0; i < perBlock; i++) {
+      const q = generateQuestion(b.type, state.level, 'auto', b.input);
+      q.blockName = b.name;
+      queue.push(q);
+    }
+  });
+  launchSession(queue, `Sessione Giornaliera (${state.sessionMins} min)`);
+}
+
+function startGymSession() {
+  initAudio();
+  const mod = document.getElementById('gymMod').value;
+  const lvl = Number(document.getElementById('gymLvl').value);
+  const clef = document.getElementById('gymClef').value;
+  const inp = document.getElementById('gymInput').value;
+  const count = Number(document.getElementById('gymCount').value);
+  const queue = [];
+  for (let i = 0; i < count; i++) {
+    const q = generateQuestion(mod, lvl, clef, inp);
+    q.blockName = 'Palestra Libera';
+    queue.push(q);
+  }
+  launchSession(queue, 'Palestra Libera');
+}
+
+function launchSession(queue, title) {
+  session = {
+    title, queue, idx: 0, correct: 0, answered: false, chosenId: null,
+    startTime: Date.now(), elapsed: 0
+  };
+  if (timerInterval) clearInterval(timerInterval);
+  timerInterval = setInterval(() => {
+    if (!session) return;
+    session.elapsed = Math.floor((Date.now() - session.startTime) / 1000);
+    const el = document.getElementById('sessionTimer');
+    if (el) el.textContent = formatTime(session.elapsed);
+  }, 1000);
+  renderSession();
+  setTimeout(() => { if (session && session.queue[0]) session.queue[0].play(); }, 250);
+}
+
+function formatTime(s) {
+  const m = Math.floor(s / 60);
+  const r = s % 60;
+  return `${m}:${r < 10 ? '0' : ''}${r}`;
+}
+
+function answerQuestion(id, label, previewFn) {
+  if (!session) return;
+  const q = session.queue[session.idx];
+  if (session.answered) {
+    // Pitch Trainer Compare Mode
+    if (previewFn) previewFn();
+    return;
+  }
+  session.answered = true;
+  session.chosenId = id;
+  const isOk = id === q.answerId || label === q.answerLabel;
+  if (isOk) {
+    session.correct++;
+    state.totalCorrect++;
+    state.xp += 10;
+  }
+  state.totalAnswered++;
+  saveState();
+  renderSession();
+}
+
+function nextQuestion() {
+  if (!session) return;
+  session.idx++;
+  session.answered = false;
+  session.chosenId = null;
+  if (session.idx >= session.queue.length) {
+    finishSession();
+    return;
+  }
+  renderSession();
+  const q = session.queue[session.idx];
+  if (state.resetEar && q.type !== 'reading') {
+    playSequence([55, 62, 67, 60], 0.08, 0.35);
+    setTimeout(() => q.play(), 550);
+  } else {
+    setTimeout(() => q.play(), 200);
+  }
+}
+
+function finishSession() {
+  if (timerInterval) clearInterval(timerInterval);
+  const today = new Date().toISOString().slice(0, 10);
+  if (state.lastDay !== today) {
+    state.streak++;
+    state.lastDay = today;
+    state.xp += 50;
+    saveState();
+  }
+  const pct = Math.round((session.correct / session.queue.length) * 100);
+  const timeStr = formatTime(session.elapsed);
+  const total = session.queue.length;
+  const corr = session.correct;
+  session = null;
+
+  document.getElementById('mainView').innerHTML = `
+    <div class="card" style="text-align:center; padding:28px 18px;">
+      <div style="font-size:42px; margin-bottom:10px;">🏆</div>
+      <h2 style="margin:0 0 8px;">Sessione Completata!</h2>
+      <p class="muted">Ottimo lavoro. Hai mantenuto attivo l'orecchio oggi.</p>
+      <div class="stats-strip" style="margin-top:18px;">
+        <div class="stat-box"><div class="stat-val">${pct}%</div><div class="stat-lbl">Precisione</div></div>
+        <div class="stat-box"><div class="stat-val">${corr}/${total}</div><div class="stat-lbl">Corrette</div></div>
+        <div class="stat-box"><div class="stat-val">${timeStr}</div><div class="stat-lbl">Tempo</div></div>
+      </div>
+      <button class="btn btn-primary" onclick="switchTab('today')">Torna alla Home</button>
+    </div>`;
+}
+
+function renderPiano(q) {
+  const whites = [60,62,64,65,67,69,71,72,74,76,77,79,81,83];
+  const blacks = [
+    { m: 61, left: 24 }, { m: 63, left: 59 }, { m: 66, left: 129 }, { m: 68, left: 164 }, { m: 70, left: 199 },
+    { m: 73, left: 269 }, { m: 75, left: 304 }, { m: 78, left: 374 }, { m: 80, left: 409 }, { m: 82, left: 444 }
+  ];
+  let html = `<div class="piano-wrap"><div class="piano">`;
+  whites.forEach(m => {
+    const id = q.type === 'reading' ? noteName(m) : String(m);
+    let cls = 'key-white';
+    if (session.answered) {
+      if (id === q.answerId) cls += ' correct';
+      else if (id === session.chosenId) cls += ' wrong';
+    }
+    html += `<div class="${cls}" onclick="playPianoNote(${m},0,1.2); answerQuestion('${id}','${noteName(m, true)}')">${noteName(m)}</div>`;
+  });
+  blacks.forEach(b => {
+    const id = q.type === 'reading' ? noteName(b.m) : String(b.m);
+    let cls = 'key-black';
+    if (session.answered) {
+      if (id === q.answerId) cls += ' correct';
+      else if (id === session.chosenId) cls += ' wrong';
+    }
+    html += `<div class="${cls}" style="left:${b.left}px" onclick="playPianoNote(${b.m},0,1.2); answerQuestion('${id}','${noteName(b.m, true)}')"></div>`;
+  });
+  html += `</div></div>`;
+  return html;
+}
+
+function renderSession() {
+  const q = session.queue[session.idx];
+  const pct = Math.round(((session.idx + (session.answered ? 1 : 0)) / session.queue.length) * 100);
+  const isOk = session.answered && (session.chosenId === q.answerId);
+
+  let html = `
+    <div class="session-top">
+      <span>${q.blockName}</span>
+      <span>${session.idx + 1}/${session.queue.length} • <strong id="sessionTimer">${formatTime(session.elapsed)}</strong></span>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+    <div class="prompt-box">
+      <div class="prompt-title">${q.title}</div>
+      ${q.staffHtml || ''}
+      <div class="play-row">
+        <button class="play-btn main-play" onclick="session.queue[session.idx].play()">▶ Riascolta</button>
+        <button class="play-btn" onclick="session.queue[session.idx].playRef()">♪ Rif. Do4 / Arpeggio</button>
+      </div>
+    </div>`;
+
+  if (q.input === 'piano') {
+    html += renderPiano(q);
+  } else {
+    html += `<div class="options-grid">`;
+    q.options.forEach((o, i) => {
+      let cls = 'opt-btn';
+      if (session.answered) {
+        if (o.id === q.answerId) cls += ' correct';
+        else if (o.id === session.chosenId) cls += ' wrong';
+      }
+      html += `<button class="${cls}" onclick="answerQuestion('${o.id}','${o.label}', session.queue[session.idx].options[${i}].preview)">${o.label}</button>`;
+    });
+    html += `</div>`;
+  }
+
+  if (session.answered) {
+    html += `
+      <div class="feedback-box ${isOk ? 'ok' : 'err'}">
+        <strong>${isOk ? '✓ Esatto!' : '✕ Risposta corretta: ' + q.answerLabel}</strong><br>
+        <span class="muted">${q.hint}</span>
+        ${q.input === 'buttons' ? '<br><span class="muted" style="color:var(--amber)">Modalità Confronto attiva: tocca qualsiasi opzione sopra per ascoltarla.</span>' : ''}
+      </div>
+      <button class="btn btn-primary" onclick="nextQuestion()">Prossimo Esercizio →</button>`;
+  } else {
+    html += `<button class="btn btn-secondary" style="margin-top:8px;" onclick="if(confirm('Uscire dalla sessione?')){clearInterval(timerInterval);session=null;switchTab('today');}">Esci</button>`;
+  }
+
+  document.getElementById('mainView').innerHTML = html;
+}
+
+// ===== TABS =====
+function switchTab(tab) {
+  if (session && !confirm('Interrompere la sessione in corso?')) return;
+  if (timerInterval) clearInterval(timerInterval);
+  session = null;
+  currentTab = tab;
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+
+  const main = document.getElementById('mainView');
+  if (tab === 'today') {
+    const acc = state.totalAnswered ? Math.round((state.totalCorrect / state.totalAnswered) * 100) : 0;
+    main.innerHTML = `
+      <div class="stats-strip">
+        <div class="stat-box"><div class="stat-val">🔥 ${state.streak}</div><div class="stat-lbl">Streak</div></div>
+        <div class="stat-box"><div class="stat-val">${state.xp}</div><div class="stat-lbl">XP</div></div>
+        <div class="stat-box"><div class="stat-val">${acc}%</div><div class="stat-lbl">Precisione</div></div>
+      </div>
+      <div class="card">
+        <div class="row">
+          <h2 class="card-title">Allenamento di Oggi</h2>
+          <span class="badge">Livello ${state.level}</span>
+        </div>
+        <p class="muted">Sessione completa in 5 blocchi: Pitch, Intervalli, Accordi, Scale/Progressioni e Lettura di Partitura.</p>
+        <div class="pill-group">
+          ${[5,10,20].map(m => `<button class="pill ${state.sessionMins===m?'active':''}" onclick="state.sessionMins=${m};saveState();switchTab('today')">${m} min</button>`).join('')}
+        </div>
+        <button class="btn btn-primary" onclick="startDailySession()">Inizia Allenamento (${state.sessionMins} min)</button>
+      </div>
+      <div class="card">
+        <div class="row">
+          <div>
+            <div class="card-title" style="margin:0;">Reset your ear</div>
+            <div class="muted">Suona una breve sequenza neutra tra un esercizio e l'altro.</div>
+          </div>
+          <input type="checkbox" ${state.resetEar?'checked':''} onchange="state.resetEar=this.checked;saveState();" style="width:22px;height:22px;">
+        </div>
+      </div>`;
+  } else if (tab === 'path') {
+    main.innerHTML = `
+      <h2 class="card-title" style="margin-bottom:12px;">Percorso Strutturato (Base → Esperto)</h2>
+      ${LEVELS.map(l => `
+        <div class="level-card ${state.level===l.id?'active':''}" onclick="state.level=${l.id};saveState();switchTab('path')">
+          <div class="row">
+            <strong>${l.name}</strong>
+            ${state.level===l.id ? '<span class="badge">Attivo</span>' : ''}
+          </div>
+          <p class="muted" style="margin:6px 0 0;">${l.desc}</p>
+        </div>`).join('')}
+      <div class="card" style="margin-top:14px;">
+        <h3 class="card-title">Ascolta e Impara — Accordi del Livello ${state.level}</h3>
+        ${CHORDS.filter(c => c.lvl <= state.level).map(c => `
+          <div class="learn-row">
+            <div><strong>${c.name}</strong><div class="muted">${c.hint}</div></div>
+            <button class="play-btn" onclick="playChord([${c.iv.map(v=>60+v).join(',')}],0,1.8,0.025)">▶</button>
+          </div>`).join('')}
+      </div>`;
+  } else if (tab === 'gym') {
+    main.innerHTML = `
+      <div class="card">
+        <h2 class="card-title">Palestra Libera</h2>
+        <p class="muted">Configura una sessione mirata su un singolo argomento.</p>
+        <label class="muted">Modulo</label>
+        <select id="gymMod">
+          <option value="interval">Intervalli</option>
+          <option value="chord">Accordi &amp; Voicing</option>
+          <option value="scale">Scale &amp; Progressioni</option>
+          <option value="pitch">Pitch &amp; Note</option>
+          <option value="reading">Lettura Partitura</option>
+        </select>
+        <label class="muted" style="display:block;margin-top:10px;">Difficoltà</label>
+        <select id="gymLvl">
+          ${LEVELS.map(l => `<option value="${l.id}" ${l.id===state.level?'selected':''}>${l.name}</option>`).join('')}
+        </select>
+        <label class="muted" style="display:block;margin-top:10px;">Chiave (per Lettura)</label>
+        <select id="gymClef">
+          <option value="auto">Automatica</option>
+          <option value="treble">Chiave di Violino</option>
+          <option value="bass">Chiave di Basso</option>
+          <option value="grand">Doppio Pentagramma</option>
+        </select>
+        <label class="muted" style="display:block;margin-top:10px;">Input (per Pitch e Lettura)</label>
+        <select id="gymInput">
+          <option value="buttons">Pulsanti Rapidi</option>
+          <option value="piano">Tastiera Pianistica Touch</option>
+        </select>
+        <label class="muted" style="display:block;margin-top:10px;">Numero Esercizi</label>
+        <select id="gymCount">
+          <option value="10">10 esercizi</option>
+          <option value="20">20 esercizi</option>
+          <option value="30">30 esercizi</option>
+        </select>
+        <button class="btn btn-primary" style="margin-top:16px;" onclick="startGymSession()">Avvia Palestra</button>
+      </div>`;
+  } else if (tab === 'stats') {
+    const acc = state.totalAnswered ? Math.round((state.totalCorrect / state.totalAnswered) * 100) : 0;
+    main.innerHTML = `
+      <div class="card">
+        <h2 class="card-title">Statistiche</h2>
+        <div class="stats-strip" style="margin-top:12px;">
+          <div class="stat-box"><div class="stat-val">${state.totalAnswered}</div><div class="stat-lbl">Risposte</div></div>
+          <div class="stat-box"><div class="stat-val">${acc}%</div><div class="stat-lbl">Precisione</div></div>
+          <div class="stat-box"><div class="stat-val">${state.xp}</div><div class="stat-lbl">XP Totali</div></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2 class="card-title">Impostazioni</h2>
+        <div class="row" style="margin-top:10px;">
+          <span>Notazione</span>
+          <div class="pill-group" style="margin:0;">
+            <button class="pill ${state.notation==='it'?'active':''}" onclick="state.notation='it';saveState();switchTab('stats')">Do-Re-Mi</button>
+            <button class="pill ${state.notation==='en'?'active':''}" onclick="state.notation='en';saveState();switchTab('stats')">C-D-E</button>
+          </div>
+        </div>
+        <button class="btn btn-secondary" style="margin-top:16px; color:var(--red);" onclick="if(confirm('Azzerare tutti i progressi?')){state=Object.assign({},defaultState);saveState();switchTab('stats');}">Azzera Progressi</button>
+      </div>`;
+  }
+}
+
+// Initial render
+switchTab('today');
+</script>
+<script>
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
       navigator.serviceWorker.register('./sw.js').catch(() => {});
     });
   }
 </script>
+</body>
+</html>
+
 
