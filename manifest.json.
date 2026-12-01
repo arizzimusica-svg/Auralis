@@ -1,0 +1,19 @@
+{
+  "name": "Auralis — Ear & Pitch Trainer",
+  "short_name": "Auralis",
+  "description": "Allenamento giornaliero di ear training, accordi e lettura di partitura.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b0d12",
+  "theme_color": "#0b0d12",
+  "icons": [
+    {
+      "src": "./icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
